@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Space Shooter Arcade</title>
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; font-family: 'Courier New', Courier, monospace; }
+        canvas { display: block; margin: 0 auto; background: linear-gradient(to bottom, #000428, #004e92); }
+        #ui { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); color: #0ff; font-size: 20px; text-shadow: 0 0 10px #0ff; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <div id="ui">SKOR: <span id="score">0</span></div>
+    <canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+
+// Setting layar agar responsif (potrait seperti HP)
+canvas.width = window.innerWidth > 500 ? 450 : window.innerWidth;
+canvas.height = window.innerHeight;
+
+let score = 0;
+let isGameOver = false;
+
+// Objek Pesawat Pemain
+const player = {
+    x: canvas.width / 2,
+    y: canvas.height - 80,
+    w: 40,
+    h: 40,
+    color: '#00d2ff'
+};
+
+const bullets = [];
+const enemies = [];
+
+// Kontrol Mouse / Touch
+window.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    player.x = e.clientX - rect.left - player.w/2;
+});
+
+window.addEventListener('touchmove', e => {
+    const rect = canvas.getBoundingClientRect();
+    player.x = e.touches[0].clientX - rect.left - player.w/2;
+    e.preventDefault();
+}, {passive: false});
+
+// Otomatis Menembak (Auto-fire)
+setInterval(() => {
+    if(!isGameOver) bullets.push({ x: player.x + player.w/2 - 2, y: player.y, w: 4, h: 10 });
+}, 150);
+
+// Munculkan Musuh
+function spawnEnemy() {
+    if(!isGameOver) {
+        const size = Math.random() * 30 + 20;
+        enemies.push({
+            x: Math.random() * (canvas.width - size),
+            y: -size,
+            w: size,
+            h: size,
+            speed: Math.random() * 2 + 2
+        });
+    }
+    setTimeout(spawnEnemy, 800);
+}
+
+function update() {
+    if(isGameOver) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Gambar Bintang (Efek Gerak)
+    ctx.fillStyle = "white";
+    for(let i=0; i<5; i++) ctx.fillRect(Math.random()*canvas.width, Math.random()*canvas.height, 2, 2);
+
+    // Gambar Pesawat (Bentuk Segitiga Sederhana)
+    ctx.fillStyle = player.color;
+    ctx.beginPath();
+    ctx.moveTo(player.x + player.w/2, player.y);
+    ctx.lineTo(player.x, player.y + player.h);
+    ctx.lineTo(player.x + player.w, player.y + player.h);
+    ctx.fill();
+    ctx.shadowBlur = 15; ctx.shadowColor = "#0ff";
+
+    // Update Peluru
+    bullets.forEach((b, index) => {
+        b.y -= 10;
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        if(b.y < 0) bullets.splice(index, 1);
+    });
+
+    // Update Musuh
+    enemies.forEach((en, ei) => {
+        en.y += en.speed;
+        ctx.fillStyle = "#ff4444";
+        ctx.shadowColor = "#f00";
+        ctx.fillRect(en.x, en.y, en.w, en.h);
+
+        // Cek Tabrakan Peluru ke Musuh
+        bullets.forEach((b, bi) => {
+            if (b.x < en.x + en.w && b.x + b.w > en.x && b.y < en.y + en.h && b.y + b.h > en.y) {
+                enemies.splice(ei, 1);
+                bullets.splice(bi, 1);
+                score += 10;
+                scoreEl.innerText = score;
+            }
+        });
+
+        // Cek Tabrakan Pesawat ke Musuh
+        if (player.x < en.x + en.w && player.x + player.w > en.x && player.y < en.y + en.h && player.y + player.h > en.y) {
+            isGameOver = true;
+            alert("MISI GAGAL! Skor Akhir: " + score);
+            location.reload();
+        }
+
+        if(en.y > canvas.height) enemies.splice(ei, 1);
+    });
+
+    requestAnimationFrame(update);
+}
+
+spawnEnemy();
+update();
+</script>
+</body>
+</html>
